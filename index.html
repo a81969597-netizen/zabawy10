@@ -29,7 +29,7 @@
 
         body {
             background-color: var(--bg-dark);
-            background-image: 
+            background-image:
                 radial-gradient(circle at 15% 20%, rgba(188, 19, 254, 0.14), transparent 40%),
                 radial-gradient(circle at 85% 80%, rgba(0, 243, 255, 0.14), transparent 40%);
             color: var(--text-main);
@@ -155,7 +155,7 @@
             box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
         }
 
-        .debug-bar {
+        .status-bar {
             font-size: 0.78rem;
             color: var(--text-muted);
             background: rgba(255,255,255,0.03);
@@ -174,10 +174,11 @@
             color: var(--neon-cyan);
             border: 1px solid rgba(0, 243, 255, 0.35);
             border-radius: 8px;
-            padding: 3px 9px;
+            padding: 4px 10px;
             font-size: 0.75rem;
             font-weight: 700;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .tabs {
@@ -446,15 +447,15 @@
 
     <header>
         <div class="header-title">زباوي 10</div>
-        <div class="offline-badge" id="syncStatus">جاري المزامنة...</div>
+        <div class="offline-badge" id="syncStatus">جاري الفحص...</div>
     </header>
 
     <main id="moviesSection">
         <div class="controls-area">
-            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن اسم الفيلم..." oninput="renderMovies()">
-            <div class="debug-bar">
-                <span id="diagText">جاري فحص المستودع...</span>
-                <button class="refresh-mini" onclick="fetchMoviesFromGitHub()">تحديث الآن</button>
+            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن اسم الفيلم (مثال: film1)..." oninput="renderMovies()">
+            <div class="status-bar">
+                <span id="scanStatusText">قائمة الأسماء الجاهزة: film1 .. film500</span>
+                <button class="refresh-mini" onclick="scanPresetFilms(true)">تحديث الآن</button>
             </div>
             <div class="tabs">
                 <button class="tab-btn active" id="tabForeign" onclick="switchCategory('foreign')">أفلام أجنبي 🎬</button>
@@ -478,7 +479,7 @@
         <div class="setting-card">
             <h3 style="color: var(--neon-green); margin-bottom: 8px;">📥 التخزين الأوفلاين التلقائي</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem;">
-                يتم حفظ جميع الأفلام تلقائياً في ذاكرة التطبيق لتعمل بدون إنترنت تماماً.
+                يتم حفظ الأفلام الموجودة تلقائياً في ذاكرة التطبيق لتعمل بدون إنترنت تماماً.
             </p>
             <div class="progress-bar-bg">
                 <div class="progress-fill" id="cacheProgress"></div>
@@ -516,15 +517,28 @@
 
     <script>
         // ==========================================
-        // ⚙️ إعدادات مستودع GitHub (عدّل دول بس!)
+        // ⚙️ إعدادات المستودع (عدّل دول بس!)
         // ==========================================
-        const GITHUB_USER = "a81969597-netizen"; // اسم حسابك على جيت هاب
-        const GITHUB_REPO = "zabawy10";      // اسم المستودع اللي هترفع فيه الأفلام
+        const GITHUB_USER = "969597-netizen"; // اسم حسابك على جيت هاب
+        const GITHUB_REPO = "zabawy10";      // اسم المستودع
         const BRANCH = "main";               // اسم الفرع (main أو master)
+        const MAX_FILMS = 500;               // من film1.mp4 لحد film500.mp4
         // ==========================================
 
+        // قائمة الأسماء الجاهزة تلقائياً من film1.mp4 إلى film500.mp4
+        const PRESET_FILMS = Array.from({ length: MAX_FILMS }, (_, idx) => {
+            const num = idx + 1;
+            const fileName = `film${num}.mp4`;
+            return {
+                id: num,
+                fileName,
+                name: `film${num}`
+            };
+        });
+
         let currentCategory = 'foreign';
-        let allMovies = { foreign: [], egyptian: [] };
+        let availableMovies = { foreign: [], egyptian: [] };
+        let isScanning = false;
         let pinBuffer = "";
         let pinMode = "unlock";
         let tempNewPin = "";
@@ -544,7 +558,13 @@
                 checkAgeGate();
             }
 
-            fetchMoviesFromGitHub();
+            const cachedList = localStorage.getItem('zabawy10_available_films');
+            if (cachedList) {
+                availableMovies = JSON.parse(cachedList);
+                renderMovies();
+            }
+
+            scanPresetFilms(false);
         });
 
         function checkAgeGate() {
@@ -563,8 +583,8 @@
                 title.innerText = "أهلاً يا كبير 😉";
                 text.innerText = "مصدقينك طبعاً ومش هنراجع البطاقة وراك.. اتفضل يا باشا!";
             } else {
-                title.innerText = "أنت عيل كداب! 😂";
-                text.innerText = "بس عشان إحنا جدعان هنعديها لك المرة دي.. دوس دخول وعيش حياتك.";
+                title.innerText = " أنت عيل كداب وعرص! 😂";
+                text.innerText = "بس عشان إحنا جدعان هنعديها لك المرة دي يا سكساوي.. دوس دخول وعيش حياتك.";
             }
             jokeBox.classList.remove('hidden');
         }
@@ -574,70 +594,79 @@
             document.getElementById('ageGateScreen').classList.add('hidden');
         }
 
-        function buildRawUrl(cat, fileName) {
-            const encodedFile = encodeURIComponent(fileName);
-            return `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${BRANCH}/${cat}/${encodedFile}`;
+        function getFilmUrl(category, fileName) {
+            return `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${BRANCH}/${category}/${fileName}`;
         }
 
-        async function fetchMoviesFromGitHub() {
-            const statusEl = document.getElementById('syncStatus');
-            const diagEl = document.getElementById('diagText');
-            statusEl.innerText = "جاري الجلب...";
+        async function checkFilmExists(url) {
+            try {
+                const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+                return res.ok;
+            } catch (e) {
+                return false;
+            }
+        }
 
+        // فحص الأسماء من film1.mp4 لحد film500.mp4 على دفعات خفيفة
+        async function scanPresetFilms(forceFull) {
+            if (isScanning) return;
+            isScanning = true;
+
+            const statusBadge = document.getElementById('syncStatus');
+            const scanText = document.getElementById('scanStatusText');
+            statusBadge.innerText = "جاري الفحص...";
+
+            const found = { foreign: [], egyptian: [] };
             const categories = ['foreign', 'egyptian'];
-            let fetchedAny = false;
-            let notes = [];
+            const batchSize = 25;
 
             for (const cat of categories) {
-                try {
-                    const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${cat}?ref=${BRANCH}&t=${Date.now()}`;
-                    const res = await fetch(apiUrl);
+                let consecutiveMisses = 0;
 
-                    if (res.ok) {
-                        const files = await res.json();
-                        if (Array.isArray(files)) {
-                            const videoFiles = files.filter(f => f.type === 'file' && f.name.match(/\.(mp4|mkv|webm|mov)$/i));
-                            allMovies[cat] = videoFiles.map(f => ({
-                                name: f.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
-                                url: f.download_url || buildRawUrl(cat, f.name)
-                            }));
-                            fetchedAny = true;
-                            notes.push(`${cat === 'foreign' ? 'أجنبي' : 'مصري'}: ${allMovies[cat].length}`);
-                        }
-                    } else {
-                        notes.push(`${cat}: HTTP ${res.status}`);
+                for (let i = 0; i < PRESET_FILMS.length; i += batchSize) {
+                    const batch = PRESET_FILMS.slice(i, i + batchSize);
+                    scanText.innerText = `فحص ${cat === 'foreign' ? 'أجنبي' : 'مصري'}: film${i + 1} .. film${i + batch.length}`;
+
+                    const results = await Promise.all(
+                        batch.map(async item => {
+                            const url = getFilmUrl(cat, item.fileName);
+                            const exists = await checkFilmExists(url);
+                            return exists ? { name: item.name, fileName: item.fileName, url } : null;
+                        })
+                    );
+
+                    const batchHits = results.filter(Boolean);
+                    if (batchHits.length > 0) {
+                        found[cat].push(...batchHits);
+                        consecutiveMisses = 0;
+                        // تحديث فوري أول ما يلاقي أفلام
+                        availableMovies = { ...found };
+                        localStorage.setItem('zabawy10_available_films', JSON.stringify(availableMovies));
+                        renderMovies();
+                    } else if (!forceFull) {
+                        consecutiveMisses += batch.length;
+                        // لو عدّى 75 اسم متتالي مش مرفوعين في الفحص السريع يوقف عشان السرعة، ومع "تحديث الآن" يفحص الـ 500 بالكامل
+                        if (consecutiveMisses >= 75) break;
                     }
-                } catch (e) {
-                    notes.push(`${cat}: خطأ اتصال`);
                 }
             }
 
-            if (fetchedAny) {
-                localStorage.setItem('zabawy10_movies_cache', JSON.stringify(allMovies));
-                statusEl.innerText = "متصل ✓";
-                diagEl.innerText = notes.join(" | ");
-                forceCacheAll();
-            } else {
-                const cached = localStorage.getItem('zabawy10_movies_cache');
-                if (cached) {
-                    allMovies = JSON.parse(cached);
-                    statusEl.innerText = "أوفلاين ⚡";
-                } else {
-                    statusEl.innerText = "تنبيه";
-                }
-                diagEl.innerText = notes.join(" | ") || "تحقق من اسم المستودع والفرع";
-            }
-
+            availableMovies = found;
+            localStorage.setItem('zabawy10_available_films', JSON.stringify(availableMovies));
+            statusBadge.innerText = "جاهز ✓";
+            scanText.innerText = `أجنبي: ${found.foreign.length} | مصري: ${found.egyptian.length} (من film1 إلى film500)`;
+            isScanning = false;
             renderMovies();
+            forceCacheAll();
         }
 
         async function forceCacheAll() {
             if (!('caches' in window)) return;
             const cache = await caches.open('zabawy10-videos-v1');
-            const urls = [...allMovies.foreign, ...allMovies.egyptian].map(m => m.url);
+            const urls = [...availableMovies.foreign, ...availableMovies.egyptian].map(m => m.url);
 
             if (urls.length === 0) {
-                document.getElementById('cacheDetails').innerText = "لا توجد أفلام مرفوعة في المستودع بعد.";
+                document.getElementById('cacheDetails').innerText = "ارفع أي ملف باسم film1.mp4 في مجلد foreign أو egyptian ليبدأ الحفظ.";
                 return;
             }
 
@@ -647,9 +676,7 @@
                 if (!match) {
                     try {
                         await cache.add(url);
-                    } catch (e) {
-                        console.log("Cache skip:", url);
-                    }
+                    } catch (e) {}
                 }
                 done++;
                 const percent = Math.round((done / urls.length) * 100);
@@ -662,10 +689,10 @@
         async function renderMovies() {
             const grid = document.getElementById('moviesGrid');
             const query = document.getElementById('searchInput').value.toLowerCase().trim();
-            const list = (allMovies[currentCategory] || []).filter(m => m.name.toLowerCase().includes(query));
+            const list = (availableMovies[currentCategory] || []).filter(m => m.name.toLowerCase().includes(query));
 
             if (list.length === 0) {
-                grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-muted); padding: 40px 0;">لا توجد أفلام مطابقة في هذا القسم حالياً.</p>`;
+                grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-muted); padding: 40px 0;">لا توجد أفلام مرفوعة في هذا القسم حالياً.<br>ارفع ملفاً باسم <b>film1.mp4</b> داخل مجلد <b>${currentCategory}</b> ثم اضغط "تحديث الآن".</p>`;
                 return;
             }
 
