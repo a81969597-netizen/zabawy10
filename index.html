@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>زباوي 10 | Zabawy10</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#07090f">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #06080d;
+            --bg-card: rgba(16, 22, 36, 0.75);
+            --neon-cyan: #00f3ff;
+            --neon-purple: #bc13fe;
+            --neon-green: #0aff68;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --glass-border: rgba(0, 243, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(188, 19, 254, 0.12), transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(0, 243, 255, 0.12), transparent 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 85px;
+        }
+
+        /* شاشات التراكب (العمر + قفل التطبيق) */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 12, 0.96);
+            backdrop-filter: blur(18px);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            transition: opacity 0.4s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        .neon-box {
+            background: var(--bg-card);
+            border: 1px solid var(--neon-cyan);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.2), inset 0 0 15px rgba(0, 243, 255, 0.05);
+            border-radius: 24px;
+            padding: 32px 24px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .logo-glow {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .btn-neon {
+            width: 100%;
+            padding: 14px;
+            margin-top: 14px;
+            border-radius: 14px;
+            border: none;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan), #0099ff);
+            color: #000;
+            box-shadow: 0 0 18px rgba(0, 243, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-danger {
+            background: rgba(255, 42, 85, 0.15);
+            color: #ff2a55;
+            border: 1px solid #ff2a55;
+        }
+
+        .btn-neon:active { transform: scale(0.97); }
+
+        /* الهيدر */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(6, 8, 13, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 12px rgba(0, 243, 255, 0.5);
+        }
+
+        .offline-badge {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(10, 255, 104, 0.12);
+            color: var(--neon-green);
+            border: 1px solid rgba(10, 255, 104, 0.3);
+        }
+
+        /* شريط البحث والتبويبات */
+        .controls-area {
+            padding: 16px 20px 8px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            margin-bottom: 14px;
+        }
+
+        .search-input:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(188, 19, 254, 0.2));
+            color: #fff;
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+
+        /* شبكة الأفلام */
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 14px;
+            padding: 16px 20px;
+        }
+
+        .movie-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: 0.3s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .movie-card:hover {
+            border-color: var(--neon-purple);
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(188, 19, 254, 0.25);
+        }
+
+        .poster-placeholder {
+            height: 140px;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .play-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: rgba(0, 243, 255, 0.15);
+            border: 1px solid var(--neon-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neon-cyan);
+            font-size: 1.2rem;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        .cached-tag {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 0.65rem;
+            background: rgba(10, 255, 104, 0.2);
+            color: var(--neon-green);
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid rgba(10, 255, 104, 0.4);
+        }
+
+        .movie-info {
+            padding: 12px;
+        }
+
+        .movie-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #fff;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* مشغل الفيديو */
+        #playerModal {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 5000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .player-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        video {
+            width: 100%;
+            max-height: 85vh;
+            outline: none;
+        }
+
+        /* لوحة الأرقام للـ PIN */
+        .pin-dots {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .pin-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-cyan);
+            transition: 0.2s;
+        }
+
+        .pin-dot.filled {
+            background: var(--neon-cyan);
+            box-shadow: 0 0 12px var(--neon-cyan);
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .num-btn {
+            padding: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .num-btn:active {
+            background: var(--neon-cyan);
+            color: #000;
+        }
+
+        /* شريط التنقل السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 68px;
+            background: rgba(10, 14, 23, 0.92);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+        }
+
+        /* قسم الإعدادات */
+        .settings-container {
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .setting-card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. شاشة قفل التطبيق (6 أرقام) -->
+    <div id="lockScreen" class="overlay-screen hidden">
+        <div class="neon-box">
+            <div class="logo-glow">زباوي 10 🔒</div>
+            <p id="lockSubtitle" style="color: var(--text-muted); font-size: 0.9rem;">أدخل رمز المرور المكون من 6 أرقام للدخول</p>
+            <div class="pin-dots" id="pinDots">
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+            </div>
+            <div class="numpad" id="numpad"></div>
+        </div>
+    </div>
+
+    <!-- 2. شاشة التحقق من العمر -->
+    <div id="ageGateScreen" class="overlay-screen hidden">
+        <div class="neon-box" id="ageQuestionBox">
+            <div class="logo-glow">زباوي 10</div>
+            <p style="margin: 12px 0 20px; font-size: 1.1rem;">تأكيد العمر قبل الدخول للمنصة</p>
+            <button class="btn-neon btn-primary" onclick="handleAgeChoice(true)">أكبر من 18 سنة 😎</button>
+            <button class="btn-neon btn-secondary" onclick="handleAgeChoice(false)">أصغر من 18 سنة 👶</button>
+        </div>
+
+        <div class="neon-box hidden" id="ageJokeBox">
+            <div style="font-size: 3rem; margin-bottom: 10px;">😂</div>
+            <h2 id="jokeTitle" style="color: var(--neon-cyan); margin-bottom: 10px;"></h2>
+            <p id="jokeText" style="color: var(--text-muted); margin-bottom: 20px;"></p>
+            <button class="btn-neon btn-primary" onclick="enterApp()">دخول الموقع على ضمانتك 🚀</button>
+        </div>
+    </div>
+
+    <!-- الهيدر -->
+    <header>
+        <div class="header-title">زباوي 10</div>
+        <div class="offline-badge" id="syncStatus">جاري المزامنة...</div>
+    </header>
+
+    <!-- الصفحة الرئيسية (الأفلام) -->
+    <main id="moviesSection">
+        <div class="controls-area">
+            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن اسم الفيلم..." oninput="renderMovies()">
+            <div class="tabs">
+                <button class="tab-btn active" id="tabForeign" onclick="switchCategory('foreign')">أفلام أجنبي 🎬</button>
+                <button class="tab-btn" id="tabEgyptian" onclick="switchCategory('egyptian')">أفلام مصري 🇪🇬</button>
+            </div>
+        </div>
+
+        <div class="movies-grid" id="moviesGrid">
+            <!-- الأفلام بتتحمل هنا أوتوماتيك -->
+        </div>
+    </main>
+
+    <!-- صفحة الإعدادات -->
+    <section id="settingsSection" class="settings-container hidden">
+        <div class="setting-card">
+            <h3 style="color: var(--neon-cyan); margin-bottom: 8px;">🔒 قفل التطبيق (App Lock)</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 15px;">
+                اقفل التطبيق برمز مرور مكون من 6 أرقام لحماية خصوصيتك.
+            </p>
+            <div id="lockStatusText" style="font-weight: 700; margin-bottom: 10px;">الحالة: غير مفعل</div>
+            <button id="toggleLockBtn" class="btn-neon btn-primary" onclick="setupOrDisableLock()">تفعيل القفل بـ 6 أرقام</button>
+        </div>
+
+        <div class="setting-card">
+            <h3 style="color: var(--neon-green); margin-bottom: 8px;">📥 التخزين الأوفلاين التلقائي</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">
+                يتم حفظ جميع الأفلام تلقائياً في ذاكرة التطبيق لتعمل بدون إنترنت تماماً.
+            </p>
+            <div class="progress-bar-bg">
+                <div class="progress-fill" id="cacheProgress"></div>
+            </div>
+            <p id="cacheDetails" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">جاري فحص الذاكرة...</p>
+            <button class="btn-neon btn-secondary" onclick="forceCacheAll()">تحديث وتحميل كل الأفلام الآن</button>
+        </div>
+
+        <div class="setting-card">
+            <h3 style="color: var(--neon-purple); margin-bottom: 8px;">📲 تثبيت التطبيق (APK / PWA)</h3>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">
+                لتثبيت الموقع كتطبيق على تليفونك، افتح قائمة المتصفح (⋮) واضغط على <b>"الإضافة إلى الشاشة الرئيسية"</b> أو <b>"تثبيت التطبيق"</b>.
+            </p>
+        </div>
+    </section>
+
+    <!-- مشغل الفيديو -->
+    <div id="playerModal" class="hidden">
+        <div class="player-header">
+            <span id="playingTitle" style="font-weight: 700; color: var(--neon-cyan);"></span>
+            <button onclick="closePlayer()" style="background: rgba(255,255,255,0.15); border:none; color:#fff; padding: 6px 14px; border-radius: 10px; font-weight:700;">إغلاق ✕</button>
+        </div>
+        <video id="videoPlayer" controls playsinline></video>
+    </div>
+
+    <!-- الشريط السفلي -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" id="navHome" onclick="switchPage('home')">
+            <span style="font-size: 1.3rem;">👙</span>
+            <span>الأفلام</span>
+        </button>
+        <button class="nav-item" id="navSettings" onclick="switchPage('settings')">
+            <span style="font-size: 1.3rem;">⚙️</span>
+            <span>الإعدادات</span>
+        </button>
+    </nav>
+
+    <script>
+        // ==========================================
+        // ⚙️ إعدادات مستودع GitHub (عدّل دول بس!)
+        // ==========================================
+        const GITHUB_USER = "fadymerzk-cmd"; // اسم حسابك على جيت هاب
+        const GITHUB_REPO = "zabawy10";      // اسم المستودع اللي هترفع فيه الأفلام
+        const BRANCH = "main";               // اسم الفرع (غالباً main)
+        // ==========================================
+
+        let currentCategory = 'foreign';
+        let allMovies = { foreign: [], egyptian: [] };
+        let pinBuffer = "";
+        let pinMode = "unlock"; // unlock | setup | disable
+        let tempNewPin = "";
+
+        // تسجيل الـ Service Worker للأوفلاين
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW Error:', err));
+        }
+
+        // بدء التشغيل
+        window.addEventListener('DOMContentLoaded', () => {
+            buildNumpad();
+            updateLockUI();
+
+            const savedPin = localStorage.getItem('zabawy10_pin');
+            if (savedPin) {
+                openLockScreen('unlock', 'أدخل رمز المرور المكون من 6 أرقام للدخول');
+            } else {
+                checkAgeGate();
+            }
+
+            fetchMoviesFromGitHub();
+        });
+
+        // نظام التحقق من العمر
+        function checkAgeGate() {
+            if (!sessionStorage.getItem('zabawy10_age_passed')) {
+                document.getElementById('ageGateScreen').classList.remove('hidden');
+            }
+        }
+
+        function handleAgeChoice(isAdult) {
+            document.getElementById('ageQuestionBox').classList.add('hidden');
+            const jokeBox = document.getElementById('ageJokeBox');
+            const title = document.getElementById('jokeTitle');
+            const text = document.getElementById('jokeText');
+
+            if (isAdult) {
+                title.innerText = "أهلاً يا كبير 😉";
+                text.innerText = "مصدقينك طبعاً ومش هنراجع البطاقة وراك.. اتفضل يا باشا!";
+            } else {
+                title.innerText = "أنت عيل كداب! 😂";
+                text.innerText = "بس عشان إحنا جدعان هنعديها لك المرة دي.. دوس دخول وعيش حياتك.";
+            }
+            jokeBox.classList.remove('hidden');
+        }
+
+        function enterApp() {
+            sessionStorage.setItem('zabawy10_age_passed', 'true');
+            document.getElementById('ageGateScreen').classList.add('hidden');
+        }
+
+        // جلب الأفلام أوتوماتيك من GitHub API
+        async function fetchMoviesFromGitHub() {
+            const statusEl = document.getElementById('syncStatus');
+            const categories = ['foreign', 'egyptian'];
+            let fetchedAny = false;
+
+            for (const cat of categories) {
+                try {
+                    const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${cat}?ref=${BRANCH}`;
+                    const res = await fetch(apiUrl);
+                    if (res.ok) {
+                        const files = await res.json();
+                        allMovies[cat] = files
+                            .filter(f => f.name.match(/\.(mp4|mkv|webm|mov)$/i))
+                            .map(f => ({
+                                name: f.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
+                                url: f.download_url
+                            }));
+                        fetchedAny = true;
+                    }
+                } catch (e) {
+                    console.log("Offline or repo not ready yet");
+                }
+            }
+
+            if (fetchedAny) {
+                localStorage.setItem('zabawy10_movies_cache', JSON.stringify(allMovies));
+                statusEl.innerText = "متصل ومُحدّث ✓";
+                forceCacheAll(); // يبدأ يحملهم أوفلاين أوتوماتيك
+            } else {
+                const cached = localStorage.getItem('zabawy10_movies_cache');
+                if (cached) {
+                    allMovies = JSON.parse(cached);
+                    statusEl.innerText = "وضع الأوفلاين ⚡";
+                } else {
+                    statusEl.innerText = "في انتظار رفع الأفلام";
+                }
+            }
+            renderMovies();
+        }
+
+        // تخزين كل الفيديوهات في ذاكرة التطبيق (Cache API) تلقائياً
+        async function forceCacheAll() {
+            if (!('caches' in window)) return;
+            const cache = await caches.open('zabawy10-videos-v1');
+            const urls = [...allMovies.foreign, ...allMovies.egyptian].map(m => m.url);
+            
+            if (urls.length === 0) {
+                document.getElementById('cacheDetails').innerText = "لا توجد أفلام مرفوعة في المستودع بعد.";
+                return;
+            }
+
+            let done = 0;
+            for (const url of urls) {
+                const match = await cache.match(url);
+                if (!match) {
+                    try {
+                        await cache.add(url);
+                    } catch (e) { console.log("Cache skip:", url); }
+                }
+                done++;
+                const percent = Math.round((done / urls.length) * 100);
+                document.getElementById('cacheProgress').style.width = percent + "%";
+                document.getElementById('cacheDetails').innerText = `تم حفظ ${done} من ${urls.length} فيلم بدون إنترنت (${percent}%)`;
+            }
+            renderMovies();
+        }
+
+        // عرض الأفلام
+        async function renderMovies() {
+            const grid = document.getElementById('moviesGrid');
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const list = allMovies[currentCategory].filter(m => m.name.toLowerCase().includes(query));
+
+            if (list.length === 0) {
+                grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:var(--text-muted); padding: 40px 0;">لا توجد أفلام في هذا القسم حالياً.. ارفع ملفات .mp4 في مجلد ${currentCategory} على GitHub!</p>`;
+                return;
+            }
+
+            const cache = ('caches' in window) ? await caches.open('zabawy10-videos-v1') : null;
+            grid.innerHTML = '';
+
+            for (const movie of list) {
+                const isCached = cache ? await cache.match(movie.url) : false;
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.onclick = () => playMovie(movie);
+                card.innerHTML = `
+                    <div class="poster-placeholder">
+                        ${isCached ? '<span class="cached-tag">محفوظ أوفلاين ✓</span>' : ''}
+                        <div class="play-icon">▶</div>
+                    </div>
+                    <div class="movie-info">
+                        <div class="movie-title">${movie.name}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        function switchCategory(cat) {
+            currentCategory = cat;
+            document.getElementById('tabForeign').classList.toggle('active', cat === 'foreign');
+            document.getElementById('tabEgyptian').classList.toggle('active', cat === 'egyptian');
+            renderMovies();
+        }
+
+        function playMovie(movie) {
+            const modal = document.getElementById('playerModal');
+            const player = document.getElementById('videoPlayer');
+            document.getElementById('playingTitle').innerText = movie.name;
+            player.src = movie.url;
+            modal.classList.remove('hidden');
+            player.play();
+        }
+
+        function closePlayer() {
+            const modal = document.getElementById('playerModal');
+            const player = document.getElementById('videoPlayer');
+            player.pause();
+            player.src = "";
+            modal.classList.add('hidden');
+        }
+
+        function switchPage(page) {
+            document.getElementById('moviesSection').classList.toggle('hidden', page !== 'home');
+            document.getElementById('settingsSection').classList.toggle('hidden', page !== 'settings');
+            document.getElementById('navHome').classList.toggle('active', page === 'home');
+            document.getElementById('navSettings').classList.toggle('active', page === 'settings');
+        }
+
+        // ==========================================
+        // 🔒 نظام قفل التطبيق بـ 6 أرقام
+        // ==========================================
+        function buildNumpad() {
+            const pad = document.getElementById('numpad');
+            const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'مسح', 0, '⌫'];
+            keys.forEach(k => {
+                const btn = document.createElement('button');
+                btn.className = 'num-btn';
+                btn.innerText = k;
+                btn.onclick = () => handleKey(k);
+                pad.appendChild(btn);
+            });
+        }
+
+        function openLockScreen(mode, subtitle) {
+            pinMode = mode;
+            pinBuffer = "";
+            updateDots();
+            document.getElementById('lockSubtitle').innerText = subtitle;
+            document.getElementById('lockScreen').classList.remove('hidden');
+        }
+
+        function handleKey(key) {
+            if (key === 'مسح') {
+                pinBuffer = "";
+            } else if (key === '⌫') {
+                pinBuffer = pinBuffer.slice(0, -1);
+            } else if (pinBuffer.length < 6) {
+                pinBuffer += key;
+            }
+            updateDots();
+
+            if (pinBuffer.length === 6) {
+                setTimeout(processPin, 150);
+            }
+        }
+
+        function updateDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.toggle('filled', idx < pinBuffer.length);
+            });
+        }
+
+        function processPin() {
+            const savedPin = localStorage.getItem('zabawy10_pin');
+
+            if (pinMode === 'unlock') {
+                if (pinBuffer === savedPin) {
+                    document.getElementById('lockScreen').classList.add('hidden');
+                    checkAgeGate();
+                } else {
+                    alert("كلمة السر غلط يا أسطى! جرب تاني.");
+                    pinBuffer = "";
+                    updateDots();
+                }
+            } else if (pinMode === 'setup') {
+                tempNewPin = pinBuffer;
+                openLockScreen('confirm', 'أعد إدخال الـ 6 أرقام للتأكيد');
+            } else if (pinMode === 'confirm') {
+                if (pinBuffer === tempNewPin) {
+                    localStorage.setItem('zabawy10_pin', pinBuffer);
+                    document.getElementById('lockScreen').classList.add('hidden');
+                    updateLockUI();
+                    alert("تم قفل التطبيق بنجاح بـ 6 أرقام 🔒");
+                } else {
+                    alert("الرقمين مش متطابقين! ابدأ من الأول.");
+                    openLockScreen('setup', 'أدخل رمز مرور جديد مكون من 6 أرقام');
+                }
+            } else if (pinMode === 'disable') {
+                if (pinBuffer === savedPin) {
+                    localStorage.removeItem('zabawy10_pin');
+                    document.getElementById('lockScreen').classList.add('hidden');
+                    updateLockUI();
+                    alert("تم إلغاء قفل التطبيق بنجاح 🔓");
+                } else {
+                    alert("كلمة السر غلط! مقدرش ألغي القفل.");
+                    document.getElementById('lockScreen').classList.add('hidden');
+                }
+            }
+        }
+
+        function setupOrDisableLock() {
+            const savedPin = localStorage.getItem('zabawy10_pin');
+            if (savedPin) {
+                openLockScreen('disable', 'أدخل كلمة السر الحالية لإلغاء القفل');
+            } else {
+                openLockScreen('setup', 'أدخل رمز مرور جديد مكون من 6 أرقام');
+            }
+        }
+
+        function updateLockUI() {
+            const savedPin = localStorage.getItem('zabawy10_pin');
+            const statusText = document.getElementById('lockStatusText');
+            const btn = document.getElementById('toggleLockBtn');
+
+            if (savedPin) {
+                statusText.innerText = "الحالة: مفعل ومؤمّن بـ 6 أرقام 🔒";
+                statusText.style.color = "var(--neon-green)";
+                btn.innerText = "إلغاء قفل التطبيق";
+                btn.className = "btn-neon btn-danger";
+            } else {
+                statusText.innerText = "الحالة: غير مفعل 🔓";
+                statusText.style.color = "var(--text-muted)";
+                btn.innerText = "تفعيل القفل بـ 6 أرقام";
+                btn.className = "btn-neon btn-primary";
+            }
+        }
+    </script>
+</body>
+</html>
